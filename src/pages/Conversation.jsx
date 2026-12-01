@@ -16,6 +16,11 @@ export default function Conversation() {
   const [messages, setMessages] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState('');
+
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+  const recognitionRef = useRef(null);
+
   const endRef = useRef(null);
   const { busy, error, run } = useAction();
 
@@ -39,15 +44,107 @@ export default function Conversation() {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages]);
 
+
+  // Stop voice recognition when leaving the conversation
+  useEffect(() => {
+    return () => {
+      const recognition = recognitionRef.current;
+
+      if (recognition) {
+        recognitionRef.current = null;
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.onend = null;
+        recognition.abort();
+      }
+    };
+  }, [conversationId]);
+
+  // Start or stop voice-to-text
+  const toggleVoiceRecognition = () => {
+    setVoiceError('');
+
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      return;
+    }
+
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setVoiceError(
+        'Voice-to-text is not supported by this browser.'
+      );
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onresult = (event) => {
+      let transcript = '';
+
+      for (
+        let i = event.resultIndex;
+        i < event.results.length;
+        i++
+      ) {
+        if (event.results[i].isFinal) {
+          transcript += event.results[i][0].transcript + ' ';
+        }
+      }
+
+      if (transcript.trim()) {
+        setDraft((previous) =>
+          (previous.trimEnd() +
+            (previous.trim() ? ' ' : '') +
+            transcript.trim()
+          ).slice(0, MAX_CHAT_MESSAGE_LENGTH)
+        );
+      }
+    };
+
+    recognition.onerror = (event) => {
+      setVoiceError(
+        event.error === 'not-allowed'
+          ? 'Please allow microphone access.'
+          : 'Voice recognition error: ' + event.error
+      );
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    try {
+      recognitionRef.current = recognition;
+      recognition.start();
+      setIsListening(true);
+    } catch (err) {
+      recognitionRef.current = null;
+      setIsListening(false);
+      setVoiceError('Unable to start voice recognition.');
+    }
+  };
+
   const otherId = conversation?.participantIds?.find((id) => id !== user.uid);
   const otherName = otherId ? nameOf(otherId) : 'Community member';
   const post = (event) => {
-    event.preventDefault();
-    run(async () => {
-      await sendChatMessage(conversationId, user.uid, draft);
-      setDraft('');
-    });
-  };
+  event.preventDefault();
+
+  if (recognitionRef.current) return;
+
+  run(async () => {
+    await sendChatMessage(conversationId, user.uid, draft);
+    setDraft('');
+  });
+};
 
   if (loadError || conversation === null) {
     return (
@@ -110,9 +207,44 @@ export default function Conversation() {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
-            <button type="submit" className="pill" disabled={busy || !conversation || !draft.trim()}>Send</button>
-          </form>
-          <ErrorNote>{error}</ErrorNote>
+            
+<button
+  type="button"
+  className="pill"
+  onClick={toggleVoiceRecognition}
+  disabled={busy || !conversation}
+  aria-label={isListening ? 'Stop listening' : 'Start voice-to-text'}
+  aria-pressed={isListening}
+  title={isListening ? 'Stop listening' : 'Voice-to-text'}
+  style={{
+    backgroundColor: isListening ? '#c0392b' : undefined
+  }}
+>
+  {isListening ? '⏹ Stop' : '🎙️ Speak'}
+</button>
+
+<button
+  type="submit"
+  className="pill"
+  disabled={
+    busy ||
+    isListening ||
+    !conversation ||
+    !draft.trim()
+  }
+>
+  Send
+</button>
+</form>
+
+{isListening && (
+  <p role="status" style={{ color: '#a4ddc7' }}>
+    Listening... Speak your message.
+  </p>
+)}
+
+<ErrorNote>{voiceError}</ErrorNote>
+<ErrorNote>{error}</ErrorNote>
         </div>
       </section>
     </>
