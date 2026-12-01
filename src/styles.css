@@ -635,4 +635,134 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   .cal-items { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
   .cal-dots { display: none; }
   .agenda { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+
+/* MESSAGE NOTIFICATIONS */
+
+.message-notifications {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  width: min(380px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.message-notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #9ed6bb;
+  border-left: 5px solid #9ed6bb;
+  border-radius: 16px;
+  background: #29292c;
+  color: #ffffff;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  pointer-events: auto;
+  animation: notification-enter 0.25s ease-out;
+}
+
+.notification-open {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-open strong {
+  color: #9ed6bb;
+  font-size: 15px;
+}
+
+.notification-open span {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notification-open small {
+  color: #b8b8bb;
+  font-size: 12px;
+}
+
+.notification-close {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.nav-link {
+  position: relative;
+}
+
+.message-unread-badge {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #d93025;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.conversation-unread {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #9ed6bb;
+  color: #173d2b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@keyframes notification-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 899px) {
+  .message-notifications {
+    top: 16px;
+    right: 16px;
+    left: 16px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-notification {
+    animation: none;
+  }
+}
+
 }

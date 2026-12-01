@@ -5,7 +5,7 @@ import { useData, useOnline } from '../lib/data.jsx';
 import { useTheme } from '../lib/theme.jsx';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
-
+import Notifications, { useNotifications } from './Notifications.jsx';
 const LINKS = [
   { to: '/', label: 'Home', icon: Icons.home, end: true },
   { to: '/issues', label: 'Issues', icon: Icons.issues },
@@ -18,6 +18,15 @@ const ADMIN_LINK = { to: '/admin', label: 'Admin', icon: Icons.admin };
 
 // One <nav>: a bottom bar under 900px, a left sidebar from 900px up.
 export default function Layout() {
+  return (
+    <Notifications>
+      <LayoutContent />
+    </Notifications>
+  );
+}
+
+function LayoutContent() {
+  const { unreadCount } = useNotifications();
   const { member, isAdmin } = useAuth();
   const { dark, toggle } = useTheme();
   const links = isAdmin ? [...LINKS, ADMIN_LINK] : LINKS;
@@ -39,14 +48,34 @@ export default function Layout() {
           <Logo size={30} />
           Many Hands
         </NavLink>
-        <nav aria-label="Main" className="nav-links" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
-          {links.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className="nav-link">
-              <Icon />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        <nav
+  aria-label="Main"
+  className="nav-links"
+  style={{
+    gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))`
+  }}
+>
+  {links.map(({ to, label, icon: Icon, end }) => (
+    <NavLink
+      key={to}
+      to={to}
+      end={end}
+      className="nav-link"
+    >
+      <Icon />
+      {label}
+
+      {to === '/messages' && unreadCount > 0 && (
+        <span
+          className="message-unread-badge"
+          aria-label={`${unreadCount} unread conversations`}
+        >
+          {unreadCount > 99 ? '99+' : unreadCount}
+        </span>
+      )}
+    </NavLink>
+  ))}
+</nav>
         <button type="button" className="sidebar-theme" role="switch" aria-checked={dark} onClick={toggle}>
           {dark ? <Icons.sun /> : <Icons.moon />}
           {dark ? 'Light mode' : 'Dark mode'}

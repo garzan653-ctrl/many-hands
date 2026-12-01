@@ -6,12 +6,13 @@ import { subscribeToConversations } from '../lib/chat.js';
 import { friendlyError } from '../lib/errors.js';
 import { Avatar, ErrorNote, formatWhen } from '../components/ui.jsx';
 import { TopBar } from '../components/Layout.jsx';
-
+import { useNotifications } from '../components/Notifications.jsx';
 const latestFirst = (a, b) => (b.updatedAt?.toMillis?.() ?? 0) - (a.updatedAt?.toMillis?.() ?? 0);
 
 export default function Messages() {
   const { user } = useAuth();
   const { nameOf } = useData();
+  const { unreadIds } = useNotifications();
   const [conversations, setConversations] = useState(null);
   const [error, setError] = useState('');
 
@@ -49,7 +50,15 @@ export default function Messages() {
                 <Link key={conversation.id} to={`/messages/${conversation.id}`} className="conversation-link">
                   <Avatar id={otherId} name={nameOf(otherId)} size={48} />
                   <span className="conversation-copy">
-                    <strong>{nameOf(otherId)}</strong>
+                    <strong>
+                      {nameOf(otherId)}
+
+                       {unreadIds.includes(conversation.id) && (
+                       <span className="conversation-unread">
+                        New
+                       </span>
+                       )}
+                      </strong>
                     <span className="conversation-preview">{conversation.lastMessage || 'Start a conversation'}</span>
                   </span>
                   <span className="conversation-time">{formatWhen(conversation.updatedAt)}</span>
