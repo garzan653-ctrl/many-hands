@@ -33,7 +33,7 @@ jobs:
           # variable VITE_ENABLE_ASSISTANT = false (Settings > Secrets and variables > Actions > Variables)
           # and re-run this workflow. The Worker URL is public; the model key lives only in the Worker.
           VITE_ENABLE_ASSISTANT: ${{ vars.VITE_ENABLE_ASSISTANT || 'true' }}
-          VITE_CHAT_ENDPOINT: https://many-hands-chat.jmielk92.workers.dev
+          VITE_CHAT_ENDPOINT: https://many-hands-chat.many-hands-nick.workers.dev
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

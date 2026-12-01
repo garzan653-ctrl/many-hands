@@ -1,7 +1,6 @@
-// Pure helpers, kept apart from the Worker entry so they can be unit tested in Node.
 import { TOOL_NAMES } from './tools.js';
 
-export const MODEL = 'deepseek/deepseek-v4.1-flash-1017'; // OpenRouter slug. Check openrouter.ai/models before changing it.
+export const MODEL = 'baidu/ernie-5.5-flash-preview:free';
 export const MAX_TOKENS = 800;
 export const MAX_MESSAGES = 30;
 export const MAX_TOTAL_CHARS = 24000;

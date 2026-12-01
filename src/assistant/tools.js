@@ -4,7 +4,12 @@
 import { addComment, deleteComment, takeTask, updateTask } from '../lib/api.js';
 
 export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
-export const READ_TOOLS = new Set(['find_tasks']);
+export const READ_TOOLS = new Set([
+  'find_tasks',
+  'find_members',
+  'find_issues',
+  'get_community_stats',
+]);
 export const WRITE_TOOLS = new Set(['take_task', 'set_my_task_status', 'add_comment']);
 const COMMENT_MAX = 2000;
 const FIND_LIMIT = 15;
@@ -30,29 +35,252 @@ const commentInstead = (title, who) => ({
 });
 
 // Read-only search over the data the app already loaded (the same live listeners every screen uses).
+
+const normalize = (value) =>
+  String(value ?? '').trim().toLowerCase();
+
+function paginate(rows, args, key) {
+  const offset = Math.max(
+    0,
+    Math.floor(Number(args?.offset) || 0)
+  );
+
+  const limit = Math.min(
+    FIND_LIMIT,
+    Math.max(1, Math.floor(Number(args?.limit) || FIND_LIMIT))
+  );
+
+  return {
+    count: rows.length,
+    offset,
+    returned: Math.min(limit, Math.max(0, rows.length - offset)),
+    has_more: offset + limit < rows.length,
+    next_offset: offset + limit < rows.length
+      ? offset + limit
+      : null,
+    [key]: rows.slice(offset, offset + limit),
+  };
+}
+
+// Search all accessible tasks.
 export function findTasks(args, ctx) {
-  const query = typeof args?.query === 'string' ? args.query.trim().toLowerCase() : '';
-  const scope = ['needs_someone', 'mine', 'all'].includes(args?.scope) ? args.scope : 'all';
-  const status = TASK_STATUS[args?.status] ? args.status : null;
+  const query = normalize(args?.query);
+  const assignee = normalize(args?.assignee);
+  const issueQuery = normalize(args?.issue);
+  const scope = ['needs_someone', 'mine', 'all'].includes(args?.scope)
+    ? args.scope
+    : 'all';
+
+  const status = Object.hasOwn(TASK_STATUS, args?.status)
+    ? args.status
+    : null;
+
   const rows = [];
+
   for (const task of ctx.tasks) {
     const issue = issueOf(ctx, task);
-    if (!issue) continue; // left behind by a deleted issue; nobody can open it
-    if (scope === 'needs_someone' && (task.assigneeId || task.status === 'done')) continue;
+
+    if (!issue) continue;
+
+    if (
+      scope === 'needs_someone' &&
+      (task.assigneeId || task.status === 'done')
+    ) continue;
+
     if (scope === 'mine' && task.assigneeId !== ctx.uid) continue;
+
     if (status && task.status !== status) continue;
-    const text = `${task.title} ${task.description || ''} ${issue.title}`.toLowerCase();
+
+    const assignedName = task.assigneeId
+      ? ctx.nameOf(task.assigneeId)
+      : 'unassigned';
+
+    const text = normalize(
+      `${task.title} ${task.description || ''} ${issue.title}`
+    );
+
     if (query && !text.includes(query)) continue;
+
+    if (
+      assignee &&
+      !normalize(assignedName).includes(assignee)
+    ) continue;
+
+    if (
+      issueQuery &&
+      !normalize(issue.title).includes(issueQuery)
+    ) continue;
+
     rows.push({
       task_id: task.id,
       title: task.title,
       issue: issue.title,
-      status: TASK_STATUS[task.status],
-      held_by: holderName(ctx, task),
+      status: TASK_STATUS[task.status] || task.status,
+      held_by: assignedName,
     });
   }
-  return { count: rows.length, tasks: rows.slice(0, FIND_LIMIT) };
+
+  return paginate(rows, args, 'tasks');
 }
+
+// Search all accessible community members.
+export function findMembers(args, ctx) {
+  const query = normalize(args?.query);
+  const startsWith = normalize(args?.starts_with);
+
+  const rows = ctx.members
+    .filter((member) => {
+      const name = normalize(member.name);
+
+      if (query && !name.includes(query)) return false;
+
+      if (startsWith && !name.startsWith(startsWith)) {
+        return false;
+      }
+
+      return true;
+    })
+    .map((member) => {
+      const assignedTasks = ctx.tasks.filter(
+        (task) =>
+          task.assigneeId === member.id &&
+          issueOf(ctx, task)
+      );
+
+      return {
+        member_id: member.id,
+        name: member.name,
+        total_tasks: assignedTasks.length,
+        open_tasks: assignedTasks.filter(
+          (task) => task.status !== 'done'
+        ).length,
+        completed_tasks: assignedTasks.filter(
+          (task) => task.status === 'done'
+        ).length,
+        owned_issues: ctx.issues.filter(
+          (issue) => issue.ownerId === member.id
+        ).length,
+      };
+    });
+
+  return paginate(rows, args, 'members');
+}
+
+// Search all accessible issues, including resolved issues.
+export function findIssues(args, ctx) {
+  const query = normalize(args?.query);
+  const status = normalize(args?.status);
+  const owner = normalize(args?.owner);
+
+  const rows = [];
+
+  for (const issue of ctx.issues) {
+    const ownerName = issue.ownerId
+      ? ctx.nameOf(issue.ownerId)
+      : 'unassigned';
+
+    const text = normalize(
+      `${issue.title} ${issue.description || ''}`
+    );
+
+    if (query && !text.includes(query)) continue;
+
+    if (
+      status &&
+      status !== 'all' &&
+      normalize(issue.status) !== status
+    ) continue;
+
+    if (
+      owner &&
+      !normalize(ownerName).includes(owner)
+    ) continue;
+
+    const issueTasks = ctx.tasks.filter(
+      (task) => task.issueId === issue.id
+    );
+
+    rows.push({
+      issue_id: issue.id,
+      title: issue.title,
+      status: issue.status,
+      owner: ownerName,
+      total_tasks: issueTasks.length,
+      completed_tasks: issueTasks.filter(
+        (task) => task.status === 'done'
+      ).length,
+      unassigned_tasks: issueTasks.filter(
+        (task) =>
+          !task.assigneeId && task.status !== 'done'
+      ).length,
+    });
+  }
+
+  return paginate(rows, args, 'issues');
+}
+
+// Calculate exact totals from the accessible community data.
+export function getCommunityStats(args, ctx) {
+  const tasks = ctx.tasks.filter(
+    (task) => issueOf(ctx, task)
+  );
+
+  return {
+    total_members: ctx.members.length,
+    total_issues: ctx.issues.length,
+    total_tasks: tasks.length,
+
+    open_issues: ctx.issues.filter(
+      (issue) => issue.status === 'open'
+    ).length,
+
+    in_progress_issues: ctx.issues.filter(
+      (issue) => issue.status === 'in_progress'
+    ).length,
+
+    resolved_issues: ctx.issues.filter(
+      (issue) => issue.status === 'resolved'
+    ).length,
+
+    todo_tasks: tasks.filter(
+      (task) => task.status === 'todo'
+    ).length,
+
+    in_progress_tasks: tasks.filter(
+      (task) => task.status === 'doing'
+    ).length,
+
+    completed_tasks: tasks.filter(
+      (task) => task.status === 'done'
+    ).length,
+
+    unassigned_tasks: tasks.filter(
+      (task) =>
+        !task.assigneeId && task.status !== 'done'
+    ).length,
+  };
+}
+
+// Execute the requested read-only search tool.
+export function runReadTool(name, args, ctx) {
+  switch (name) {
+    case 'find_tasks':
+      return findTasks(args, ctx);
+
+    case 'find_members':
+      return findMembers(args, ctx);
+
+    case 'find_issues':
+      return findIssues(args, ctx);
+
+    case 'get_community_stats':
+      return getCommunityStats(args, ctx);
+
+    default:
+      return { error: 'Unknown search tool.' };
+  }
+}
+
 
 // Turns a proposed action into a card: { status: 'pending', ... } or { status: 'refused', reason, alternative }.
 export function planAction(name, rawArgs, ctx) {

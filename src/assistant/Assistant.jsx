@@ -8,7 +8,7 @@ import { Modal, firstName } from '../components/ui.jsx';
 import { CHAT_ENDPOINT } from './config.js';
 import { ChatError, streamChat } from './client.js';
 import { buildSystemPrompt, requestMessages } from './prompt.js';
-import { READ_TOOLS, WRITE_TOOLS, findTasks, parseArgs, planAction, runAction, undoAction } from './tools.js';
+import { READ_TOOLS, WRITE_TOOLS, runReadTool, parseArgs, planAction, runAction, undoAction } from './tools.js';
 import { chatError } from './messages.js';
 import ActionCard from './ActionCard.jsx';
 import Markdown from './Markdown.jsx';
@@ -180,9 +180,18 @@ export default function Assistant() {
         let awaiting = false;
         for (const call of toolCalls) {
           if (READ_TOOLS.has(call.name)) {
-            hist = withToolResult(hist, call.id, findTasks(parseArgs(call.arguments) || {}, ctx));
-            lookedUp = true;
-          } else if (WRITE_TOOLS.has(call.name)) {
+            hist = withToolResult(
+            hist,
+            call.id,
+            runReadTool(
+            call.name,
+            parseArgs(call.arguments) || {},
+            ctx
+    )
+  );
+  lookedUp = true;
+}
+          else if (WRITE_TOOLS.has(call.name)) {
             const plan = planAction(call.name, call.arguments, ctx);
             proposed[call.id] = { ...plan, name: call.name, args: call.arguments };
             if (plan.status === 'refused') hist = withToolResult(hist, call.id, { ok: false, refused: plan.reason });
@@ -417,7 +426,7 @@ export default function Assistant() {
                   ref={attachInput}
                   className="composer-input"
                   rows={1}
-                  placeholder={online ? 'Ask about tasks, or ask me to do something' : 'Offline'}
+                  placeholder={online ? 'Ask about members, issues, or tasks' : 'Offline'}
                   value={draft}
                   maxLength={4000}
                   disabled={!online}

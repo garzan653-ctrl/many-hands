@@ -64,5 +64,13 @@ test('rejects too many tool calls or oversized arguments', () => {
   assert.ok(validateBody({ messages: [user(), asks([call('c1', 'add_comment', 'x'.repeat(3000))]), result('c1')] }).error);
 });
 test('the tool list offered to the model is fixed', () => {
-  assert.deepEqual([...TOOL_NAMES].sort(), ['add_comment', 'find_tasks', 'set_my_task_status', 'take_task']);
+  assert.deepEqual([...TOOL_NAMES].sort(), [
+    'add_comment',
+    'find_issues',
+    'find_members',
+    'find_tasks',
+    'get_community_stats',
+    'set_my_task_status',
+    'take_task',
+  ]);
 });
