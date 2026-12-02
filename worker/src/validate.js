@@ -5,7 +5,7 @@ export const MAX_TOKENS = 800;
 export const MAX_MESSAGES = 30;
 export const MAX_TOTAL_CHARS = 24000;
 export const MAX_MESSAGE_CHARS = 16000;
-export const RATE_LIMIT_PER_HOUR = 30;
+export const RATE_LIMIT_PER_HOUR = 10000;
 
 export const MAX_TOOL_CALLS = 4;
 const MAX_ID_CHARS = 100;

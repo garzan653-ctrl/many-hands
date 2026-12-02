@@ -33,6 +33,7 @@ export default function Notifications({ children }) {
     !document.hidden
   );
 
+  const alertTimersRef = useRef(new Map());
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
 
@@ -169,6 +170,46 @@ export default function Notifications({ children }) {
     );
   }, [pathname, conversations, storageKey, visible]);
 
+  // Automatically dismiss notifications after five seconds.
+useEffect(() => {
+  const timers = alertTimersRef.current;
+  const activeIds = new Set(
+    alerts.map((alert) => alert.id)
+  );
+
+  for (const [id, timer] of timers) {
+    if (!activeIds.has(id)) {
+      clearTimeout(timer);
+      timers.delete(id);
+    }
+  }
+
+  alerts.forEach((alert) => {
+    if (!timers.has(alert.id)) {
+      const timer = setTimeout(() => {
+        timers.delete(alert.id);
+
+        setAlerts((current) =>
+          current.filter(
+            (item) => item.id !== alert.id
+          )
+        );
+      }, 5000);
+
+      timers.set(alert.id, timer);
+    }
+  });
+}, [alerts]);
+
+// Clean up notification timers when leaving the app.
+useEffect(() => {
+  const timers = alertTimersRef.current;
+
+  return () => {
+    timers.forEach((timer) => clearTimeout(timer));
+    timers.clear();
+  };
+}, []);
   const unreadIds = conversations
     .filter(
       (conversation) =>

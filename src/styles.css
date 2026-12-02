@@ -638,15 +638,16 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 
 /* MESSAGE NOTIFICATIONS */
 
+
 .message-notifications {
   position: fixed;
-  top: 20px;
+  top: calc(16px + env(safe-area-inset-top, 0px));
   right: 20px;
   z-index: 9999;
   width: min(380px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   pointer-events: none;
 }
 
@@ -660,9 +661,9 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   border-radius: 16px;
   background: #29292c;
   color: #ffffff;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   pointer-events: auto;
-  animation: notification-enter 0.25s ease-out;
+  animation: message-popup-enter 0.3s ease-out;
 }
 
 .notification-open {
@@ -671,6 +672,7 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   gap: 6px;
   flex: 1;
   min-width: 0;
+  padding: 0;
   border: none;
   background: transparent;
   color: inherit;
@@ -678,13 +680,23 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   cursor: pointer;
 }
 
+.notification-open::before {
+  content: "💬 MANY HANDS · NOW";
+  color: #b8b8bb;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
 .notification-open strong {
   color: #9ed6bb;
   font-size: 15px;
+  font-weight: 700;
 }
 
 .notification-open span {
   font-size: 14px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -693,8 +705,10 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 }
 
 .notification-open small {
-  color: #b8b8bb;
+  color: #9ed6bb;
   font-size: 12px;
+  font-weight: 600;
+  margin-top: 4px;
 }
 
 .notification-close {
@@ -703,8 +717,57 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
   color: #ffffff;
   font-size: 24px;
   cursor: pointer;
+  min-width: 32px;
+  min-height: 32px;
   padding: 0 4px;
+  border-radius: 8px;
 }
+
+.notification-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@keyframes message-popup-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile notification positioning */
+@media (max-width: 600px) {
+  .message-notifications {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 10px;
+    right: 10px;
+    width: auto;
+  }
+
+  .message-notification {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .notification-open strong {
+    font-size: 14px;
+  }
+
+  .notification-open span {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-notification {
+    animation: none;
+  }
+}
+
 
 .nav-link {
   position: relative;
