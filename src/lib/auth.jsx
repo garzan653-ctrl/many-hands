@@ -10,7 +10,7 @@ import {
   updateEmail,
   verifyBeforeUpdateEmail,
 } from 'firebase/auth';
-import { clearIndexedDbPersistence, doc, onSnapshot, terminate } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../firebase.js';
 import { saveNewMember, updateMember } from './api.js';
 
@@ -115,11 +115,8 @@ export function AuthProvider({ children }) {
       },
       async logOut() {
         await signOut(auth);
-        // Phones and emails shouldn't stay on a shared device after logging out.
-        await terminate(db);
-        await clearIndexedDbPersistence(db).catch(() => {});
         window.location.reload();
-      },
+    },
     }),
     [user, member, banned, isAdmin],
   );

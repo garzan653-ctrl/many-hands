@@ -1,10 +1,10 @@
+
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import {
   initializeFirestore,
   connectFirestoreEmulator,
-  persistentLocalCache,
-  persistentMultipleTabManager,
+  memoryLocalCache,
 } from 'firebase/firestore';
 import { firebaseConfig } from './firebase.config.js';
 
@@ -17,15 +17,21 @@ let db = null;
 
 if (isConfigured) {
   const app = initializeApp(
-    useEmulator ? { apiKey: 'demo', projectId: 'demo-many-hands', appId: 'demo' } : firebaseConfig,
+    useEmulator
+      ? { apiKey: 'demo', projectId: 'demo-many-hands', appId: 'demo' }
+      : firebaseConfig,
   );
+
   auth = getAuth(app);
-  // Keeps the last-seen data on the device so the app still shows it when offline.
+
   db = initializeFirestore(app, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    localCache: memoryLocalCache(),
   });
+
   if (useEmulator) {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', {
+      disableWarnings: true,
+    });
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
   }
 }
