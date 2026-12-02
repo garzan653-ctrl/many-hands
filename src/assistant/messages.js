@@ -1,12 +1,39 @@
 import { friendlyError } from '../lib/errors.js';
 
 const CHAT_MESSAGES = {
-  'chat/unauthorized': 'Your sign-in expired. Try again, or log out and back in.',
-  'chat/rate-limited': "You've asked a lot this hour. Try again a bit later.",
-  'chat/timeout': 'The assistant took too long to answer.',
-  'chat/unavailable': "The assistant isn't available right now.",
-  'chat/upstream': 'The assistant ran into a problem partway through.',
+  'chat/unauthorized':
+    'Your sign-in expired. Try again, or log out and back in.',
+
+  'chat/rate-limited':
+    'You have reached the application request limit. Please try again later.',
+
+  'chat/provider-limited':
+    'The AI provider is busy or has reached its usage limit. Please try again later.',
+
+  'chat/provider-credit':
+    'The AI provider has insufficient available credits.',
+
+  'chat/provider-unavailable':
+    'The AI model is temporarily unavailable. Please try again later.',
+
+  'chat/invalid-request':
+    'The AI request could not be processed. Try starting a new chat.',
+
+  'chat/server-error':
+    'The AI server encountered an internal error. Please try again later.',
+
+  'chat/timeout':
+    'The assistant took too long to respond. Please try again.',
+
+  'chat/unavailable':
+    'The assistant could not connect to its server. Check your connection and try again.',
+
+  'chat/upstream':
+    'The AI provider encountered an error while processing your request.',
+
+  'app/offline':
+    'You are offline. Reconnect to the internet to use the assistant.',
 };
 
-// Chat-specific wording first, then the app's usual messages (offline, permission denied, and so on).
-export const chatError = (error) => CHAT_MESSAGES[error?.code] || friendlyError(error);
+export const chatError = (error) =>
+  CHAT_MESSAGES[error?.code] || friendlyError(error);

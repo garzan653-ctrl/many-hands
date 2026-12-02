@@ -13,6 +13,7 @@
     "dev:emulator": "vite --mode emulator"
   },
   "dependencies": {
+    "compromise": "^14.21.0",
     "firebase": "^13.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
