@@ -7,6 +7,7 @@ import {
   useRef,
 } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { subscribeToConversations } from '../lib/chat.js';
@@ -194,7 +195,7 @@ useEffect(() => {
             (item) => item.id !== alert.id
           )
         );
-      }, 5000);
+      }, 8000);
 
       timers.set(alert.id, timer);
     }
@@ -232,6 +233,7 @@ useEffect(() => {
     navigate(`/messages/${alert.conversationId}`);
   }
 
+ 
   return (
     <NotificationContext.Provider
       value={{
@@ -241,40 +243,45 @@ useEffect(() => {
     >
       {children}
 
-      <div
-        className="message-notifications"
-        aria-live="polite"
-      >
-        {alerts.map((alert) => (
-          <div
-            key={alert.id}
-            className="message-notification"
-          >
-            <button
-              type="button"
-              className="notification-open"
-              onClick={() => openMessage(alert)}
+      {createPortal(
+        <div
+          className="message-notifications"
+          aria-live="polite"
+        >
+          {alerts.map((alert) => (
+            <div
+              key={alert.id}
+              className="message-notification"
             >
-              <strong>
-                New message from {nameOf(alert.senderId)}
-              </strong>
+              <button
+                type="button"
+                className="notification-open"
+                onClick={() => openMessage(alert)}
+              >
+                <strong>
+                  New message from {nameOf(alert.senderId)}
+                </strong>
 
-              <span>{alert.text}</span>
+                <span>{alert.text}</span>
 
-              <small>Tap to open conversation</small>
-            </button>
+                <small>Tap to open conversation</small>
+              </button>
 
-            <button
-              type="button"
-              className="notification-close"
-              aria-label="Dismiss notification"
-              onClick={() => dismiss(alert.id)}
-            >
-              ×
-            </button>
-          </div>
-        ))}
-      </div>
+              <button
+                type="button"
+                className="notification-close"
+                aria-label="Dismiss notification"
+                onClick={() => dismiss(alert.id)}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>,
+        document.body
+      )}
     </NotificationContext.Provider>
   );
 }
+
+
